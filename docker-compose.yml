@@ -1,0 +1,67 @@
+name: devops-portal
+
+services:
+  devops-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: didicrew-devops-backend:latest
+    container_name: didicrew-devops-backend
+    restart: unless-stopped
+    environment:
+      PORT: 4001
+      TZ: Asia/Ho_Chi_Minh
+      DB_HOST: oneerp-application-db-1
+      DB_PORT: 5432
+      DB_NAME: devops_portal
+      DB_USER: company
+      DB_PASSWORD: ${DB_PASSWORD:-company}
+      VIDEOCREW_DB_HOST: videocrew-db
+      VIDEOCREW_DB_PORT: 5432
+      VIDEOCREW_DB_NAME: didicrew
+      VIDEOCREW_DB_USER: postgres
+      VIDEOCREW_DB_PASSWORD: ${VIDEOCREW_DB_PASSWORD:-}
+      ADMIN_USER: admin
+      ADMIN_PASS: ${ADMIN_PASS:-change-me}
+      JWT_SECRET: ${JWT_SECRET:-change-me-jwt-secret}
+      TUNNEL_CONFIG_PATH: /tunnel-config/config.yml
+      RUNNER_URL: http://host.docker.internal:4002
+      RUNNER_SECRET: ${RUNNER_SECRET:-change-me-runner-secret}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - D:/Didicrew/cloudflare-tunnel/config:/tunnel-config:ro
+    networks:
+      - oneerp_application
+      - didicrew_default
+
+  devops-portal:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: didicrew-devops-portal:latest
+    container_name: didicrew-devops-portal
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      HOSTNAME: 0.0.0.0
+      TZ: Asia/Ho_Chi_Minh
+      BACKEND_INTERNAL_URL: http://devops-backend:4001
+    ports:
+      - "4000:4000"
+    depends_on:
+      - devops-backend
+    networks:
+      - oneerp_application
+      - didicrew_default
+
+networks:
+  oneerp_application:
+    external: true
+  didicrew_default:
+    external: true
